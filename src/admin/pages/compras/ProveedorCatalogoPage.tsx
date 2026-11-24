@@ -26,6 +26,7 @@ import {
 import type { InventarioItem } from '../../interfaces/inventario.interface';
 import type { InventarioProveedorItem } from '../../interfaces/inventario-proveedor.interface';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
+import { SearchableSelect, type SearchableOption } from '@/components/ui/searchable-select';
 
 export const ProveedorCatalogoPage = () => {
   const { goBack } = useAppNavigation();
@@ -174,6 +175,17 @@ export const ProveedorCatalogoPage = () => {
   const availableInventario = useMemo(() => {
     return inventario.filter((inv) => !assignedItemIds.has(inv.id_inventario));
   }, [inventario, assignedItemIds]);
+
+  // Opciones para SearchableSelect que permiten buscar por SKU y Nombre
+  const inventarioOptions: SearchableOption[] = useMemo(() => {
+    return availableInventario.map((item) => ({
+      value: item.id_inventario,
+      label: item.nombre,
+      sublabel: `SKU: ${item.sku || 'S/SKU'} • ${item.tipo.toUpperCase()}`,
+      badge: item.sku ? item.sku : undefined,
+      searchTerms: `${item.sku || ''} ${item.nombre} ${item.tipo}`,
+    }));
+  }, [availableInventario]);
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -437,19 +449,15 @@ export const ProveedorCatalogoPage = () => {
                 <label className="text-xs font-bold text-foreground">
                   Ítem de Inventario (Bodega) <span className="text-rose-500">*</span>
                 </label>
-                <select
-                  value={selectedInventarioId}
-                  onChange={(e) => setSelectedInventarioId(e.target.value)}
+                <SearchableSelect
+                  options={inventarioOptions}
+                  value={selectedInventarioId ? Number(selectedInventarioId) : ''}
+                  onChange={(val) => setSelectedInventarioId(val ? String(val) : '')}
+                  placeholder="Selecciona un ítem de inventario..."
+                  searchPlaceholder="Buscar por SKU, nombre o tipo..."
+                  emptyMessage="No se encontraron ítems de inventario disponibles"
                   required
-                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-background border border-border/80 text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
-                >
-                  <option value="">Selecciona un ítem de inventario...</option>
-                  {availableInventario.map((item) => (
-                    <option key={item.id_inventario} value={item.id_inventario}>
-                      {item.nombre} (SKU: {item.sku || 'S/SKU'} - {item.tipo})
-                    </option>
-                  ))}
-                </select>
+                />
                 {availableInventario.length === 0 && (
                   <p className="text-[11px] text-amber-500">
                     Todos los ítems de inventario ya están homologados con este proveedor.

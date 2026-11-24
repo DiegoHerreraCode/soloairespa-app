@@ -336,7 +336,7 @@ export const QuickCreateItemModal: React.FC<QuickCreateItemModalProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">% Margen</label>
+              <label className="text-xs font-bold text-foreground">% Porc. Ganancia</label>
               <input
                 type="number"
                 min={0}

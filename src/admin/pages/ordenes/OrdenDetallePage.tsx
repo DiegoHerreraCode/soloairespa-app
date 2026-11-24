@@ -110,10 +110,10 @@ export const OrdenDetallePage = () => {
           No fue posible encontrar la orden identificada con el número #{id}.
         </p>
         <button
-            type="button"
-            onClick={() => goBack("/admin/ordenes/listado")}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-card border border-border/80 text-foreground hover:bg-accent cursor-pointer"
-          >
+          type="button"
+          onClick={() => goBack("/admin/ordenes/listado")}
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-card border border-border/80 text-foreground hover:bg-accent cursor-pointer"
+        >
           <ArrowLeft className="w-4 h-4" />
           Volver al Listado de Órdenes
         </button>
@@ -413,17 +413,17 @@ export const OrdenDetallePage = () => {
                           {det.cantidad}
                         </td>
 
-                        <td className="py-3 px-4 text-right font-mono text-foreground">
+                        <td className="py-3 px-4 text-center font-mono text-foreground">
                           ${formatMoney(det.precio_unitario)}
                         </td>
 
                         {tipoNombre === 'recambio' && (
-                          <td className="py-3 px-4 text-right font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <td className="py-3 px-4 text-center font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
                             -${formatMoney(det.monto_tasacion)}
                           </td>
                         )}
 
-                        <td className="py-3 px-4 text-right font-mono text-foreground font-medium">
+                        <td className="py-3 px-4 text-center font-mono text-foreground font-medium">
                           ${formatMoney(det.monto_total_linea_sin_iva)}
                         </td>
 
@@ -431,11 +431,11 @@ export const OrdenDetallePage = () => {
                           {det.porcentaje_iva ?? 19}%
                         </td>
 
-                        <td className="py-3 px-4 text-right font-mono text-muted-foreground">
+                        <td className="py-3 px-4 text-center font-mono text-muted-foreground">
                           ${formatMoney(det.monto_iva)}
                         </td>
 
-                        <td className="py-3 px-4 text-right font-mono font-bold text-foreground">
+                        <td className="py-3 px-4 text-center font-mono font-bold text-foreground">
                           ${formatMoney(det.monto_total_linea_con_iva)}
                         </td>
                       </tr>
