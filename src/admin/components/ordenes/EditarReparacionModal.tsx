@@ -403,7 +403,7 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs animate-fadeIn">
-      <div className="bg-card w-full max-w-5xl rounded-2xl border border-border/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-card w-full max-w-6xl rounded-2xl border border-border/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Cabecera */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border/80 bg-accent/20">
           <div>
@@ -439,7 +439,7 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddInsumo}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar Insumo
@@ -451,7 +451,7 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
                 No hay insumos asignados a esta reparación. Puedes agregar insumos usando el botón superior.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {insumos.map((ins, idx) => {
                   const inv = insumosMap.get(ins.id_inventario);
                   const stockDisponible = inv ? inv.cantidad_propia : 0;
@@ -462,132 +462,151 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
                   return (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-xl border border-border/80 bg-accent/20 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                      className="p-4 rounded-2xl border border-border/80 bg-accent/20 hover:border-border transition-all space-y-3"
                     >
-                      {/* Select Inteligente de Insumo */}
-                      <div className="sm:col-span-4 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block">
-                          Insumo
-                        </label>
-                        <SearchableSelect
-                          options={catalogoInsumos.map((ci) => ({
-                            value: ci.id_inventario,
-                            label: ci.nombre,
-                            sublabel: `Stock: ${ci.cantidad_propia} | SKU: ${ci.sku || 'S/N'}`,
-                            searchTerms: `${ci.sku || ''} ${ci.nombre}`,
-                          }))}
-                          value={ins.id_inventario}
-                          onChange={(val) =>
-                            handleUpdateInsumo(idx, 'id_inventario', Number(val))
-                          }
-                          placeholder="Buscar insumo..."
-                          searchPlaceholder="Filtrar por nombre o SKU..."
-                        />
+                      {/* Fila 1: Selector de Insumo con ancho completo y botón eliminar */}
+                      <div className="flex items-start gap-3">
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Insumo de Bodega</span>
+                            {inv && (
+                              <span className="font-mono text-[11px] text-muted-foreground lowercase">
+                                stock en bodega:{' '}
+                                <strong
+                                  className={
+                                    isStockExceeded
+                                      ? 'text-rose-500 font-bold'
+                                      : 'text-emerald-600 dark:text-emerald-400 font-bold'
+                                  }
+                                >
+                                  {stockDisponible} u.
+                                </strong>
+                              </span>
+                            )}
+                          </label>
+                          <SearchableSelect
+                            options={catalogoInsumos.map((ci) => ({
+                              value: ci.id_inventario,
+                              label: ci.nombre,
+                              sublabel: `Stock: ${ci.cantidad_propia} | SKU: ${ci.sku || 'S/N'}`,
+                              searchTerms: `${ci.sku || ''} ${ci.nombre}`,
+                            }))}
+                            value={ins.id_inventario}
+                            onChange={(val) =>
+                              handleUpdateInsumo(idx, 'id_inventario', Number(val))
+                            }
+                            placeholder="Buscar y seleccionar insumo..."
+                            searchPlaceholder="Filtrar por nombre o SKU..."
+                          />
+                        </div>
+
+                        {/* Botón Eliminar alineado a la derecha */}
+                        <div className="pt-5">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveInsumo(idx)}
+                            className="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
+                            title="Eliminar insumo"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
-                      {/* Cantidad */}
-                      <div className="sm:col-span-1 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          Cantidad
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={ins.cantidad}
-                          onChange={(e) =>
-                            handleUpdateInsumo(idx, 'cantidad', Number(e.target.value))
-                          }
-                          className={`w-full px-2 py-1.5 text-xs text-center rounded-xl bg-background border font-mono ${
-                            isStockExceeded
-                              ? 'border-rose-500 text-rose-600 focus:ring-rose-500'
-                              : 'border-border/80 text-foreground'
-                          }`}
-                        />
-                        {isStockExceeded && (
-                          <span className="text-[8px] text-rose-500 block font-semibold text-center leading-tight">
-                            Excede ({stockDisponible})
+                      {/* Fila 2: Variables económicas y cantidad con espacio amplio */}
+                      <div className="pt-2 border-t border-border/50 grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
+                        {/* Cantidad */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Cantidad
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={ins.cantidad}
+                            onChange={(e) =>
+                              handleUpdateInsumo(idx, 'cantidad', Number(e.target.value))
+                            }
+                            className={`w-full px-3 py-1.5 text-xs text-center font-bold rounded-xl bg-background border font-mono ${
+                              isStockExceeded
+                                ? 'border-rose-500 text-rose-600 focus:ring-rose-500'
+                                : 'border-border/80 text-foreground'
+                            }`}
+                          />
+                          {isStockExceeded && (
+                            <span className="text-[9px] text-rose-500 block font-semibold leading-tight">
+                              Excede stock ({stockDisponible})
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Porcentaje Ganancia (%) */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block text-center">
+                            % Ganancia
+                          </label>
+                          <div className="inline-flex items-center gap-1 w-full justify-center">
+                            <input
+                              type="number"
+                              min={0}
+                              max={99.99}
+                              step="any"
+                              value={ins.porcentaje_ganancia ?? 0}
+                              onChange={(e) =>
+                                handleUpdateInsumo(
+                                  idx,
+                                  'porcentaje_ganancia',
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-full px-3 py-1.5 text-xs text-right rounded-xl border border-border/80 bg-background text-foreground font-mono font-semibold"
+                            />
+                            <span className="text-muted-foreground text-xs font-semibold">%</span>
+                          </div>
+                        </div>
+
+                        {/* Costo con Ganancia (Precio Unitario) */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block text-center">
+                            Costo c/Ganancia
+                          </label>
+                          <div className="inline-flex items-center gap-1 w-full justify-center">
+                            <span className="text-muted-foreground text-xs font-semibold">$</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={ins.costo_unitario_con_ganancia ?? 0}
+                              onChange={(e) =>
+                                handleUpdateInsumo(
+                                  idx,
+                                  'costo_unitario_con_ganancia',
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-border/80 bg-background text-foreground font-mono font-semibold"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Venta Subtotal */}
+                        <div className="space-y-0.5 text-right pl-2 bg-background/50 rounded-xl p-2 border border-border/40">
+                          <label className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Subtotal Venta
+                          </label>
+                          <span className="font-mono font-extrabold text-sm text-foreground block">
+                            ${subtotalLinea.toLocaleString('es-CL', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
                           </span>
-                        )}
-                      </div>
-
-                      {/* Porcentaje Ganancia (%) */}
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          % Ganancia
-                        </label>
-                        <div className="inline-flex items-center gap-1 w-full justify-center">
-                          <input
-                            type="number"
-                            min={0}
-                            max={99.99}
-                            step="any"
-                            value={ins.porcentaje_ganancia ?? 0}
-                            onChange={(e) =>
-                              handleUpdateInsumo(
-                                idx,
-                                'porcentaje_ganancia',
-                                Number(e.target.value)
-                              )
-                            }
-                            className="w-full px-2 py-1.5 text-xs text-right rounded-xl border border-border/80 bg-background text-foreground font-mono"
-                          />
-                          <span className="text-muted-foreground text-xs font-semibold">%</span>
+                          <span className="text-[10px] text-muted-foreground font-mono block">
+                            Unit: ${Number(ins.costo_unitario_con_ganancia || 0).toLocaleString('es-CL', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
                         </div>
-                      </div>
-
-                      {/* Costo con Ganancia (Precio Unitario) */}
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          Costo Con Ganancia
-                        </label>
-                        <div className="inline-flex items-center gap-1 w-full justify-center">
-                          <span className="text-muted-foreground text-xs font-semibold">$</span>
-                          <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            value={ins.costo_unitario_con_ganancia ?? 0}
-                            onChange={(e) =>
-                              handleUpdateInsumo(
-                                idx,
-                                'costo_unitario_con_ganancia',
-                                Number(e.target.value)
-                              )
-                            }
-                            className="w-full px-2 py-1.5 text-xs rounded-xl border border-border/80 bg-background text-foreground font-mono"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Precio Venta Subtotal */}
-                      <div className="sm:col-span-2 space-y-1 text-right">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block">
-                          Venta Subtotal
-                        </label>
-                        <span className="font-mono font-bold text-xs text-foreground block">
-                          ${subtotalLinea.toLocaleString('es-CL', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                        <span className="text-[9px] text-muted-foreground block">
-                          Unit: ${Number(ins.costo_unitario_con_ganancia || 0).toLocaleString('es-CL', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      </div>
-
-                      {/* Botón Eliminar */}
-                      <div className="sm:col-span-1 flex justify-center pt-3 sm:pt-0">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveInsumo(idx)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="Eliminar insumo"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
                       </div>
                     </div>
                   );
@@ -606,7 +625,7 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
               <button
                 type="button"
                 onClick={handleAddServicio}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-all cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Agregar Servicio
@@ -618,131 +637,145 @@ export const EditarReparacionModal: React.FC<EditarReparacionModalProps> = ({
                 No hay servicios de mano de obra asignados a esta reparación.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {servicios.map((srv, idx) => {
+                  const srvInfo = serviciosMap.get(srv.id_servicio_taller);
                   const subtotalLinea =
                     Number(srv.cantidad || 0) * Number(srv.costo_unitario_con_ganancia || 0);
 
                   return (
                     <div
                       key={idx}
-                      className="p-3.5 rounded-xl border border-border/80 bg-accent/20 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                      className="p-4 rounded-2xl border border-border/80 bg-accent/20 hover:border-border transition-all space-y-3"
                     >
-                      {/* Select Inteligente de Servicio */}
-                      <div className="sm:col-span-4 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block">
-                          Servicio
-                        </label>
-                        <SearchableSelect
-                          options={catalogoServicios.map((cs) => ({
-                            value: cs.id_servicio_taller,
-                            label: cs.nombre,
-                            sublabel: `Costo base: $${Number(cs.costo_base || 0).toLocaleString('es-CL')}`,
-                            searchTerms: `${cs.nombre}`,
-                          }))}
-                          value={srv.id_servicio_taller}
-                          onChange={(val) =>
-                            handleUpdateServicio(idx, 'id_servicio_taller', Number(val))
-                          }
-                          placeholder="Buscar servicio..."
-                          searchPlaceholder="Filtrar por nombre..."
-                        />
-                      </div>
-
-                      {/* Cantidad */}
-                      <div className="sm:col-span-1 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          Cantidad
-                        </label>
-                        <input
-                          type="number"
-                          min="1"
-                          value={srv.cantidad}
-                          onChange={(e) =>
-                            handleUpdateServicio(idx, 'cantidad', Number(e.target.value))
-                          }
-                          className="w-full px-2 py-1.5 text-xs text-center rounded-xl bg-background border border-border/80 text-foreground font-mono"
-                        />
-                      </div>
-
-                      {/* Porcentaje Ganancia (%) */}
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          % Ganancia
-                        </label>
-                        <div className="inline-flex items-center gap-1 w-full justify-center">
-                          <input
-                            type="number"
-                            min={0}
-                            max={99.99}
-                            step="any"
-                            value={srv.porcentaje_ganancia ?? 0}
-                            onChange={(e) =>
-                              handleUpdateServicio(
-                                idx,
-                                'porcentaje_ganancia',
-                                Number(e.target.value)
-                              )
+                      {/* Fila 1: Selector de Servicio con ancho completo y botón eliminar */}
+                      <div className="flex items-start gap-3">
+                        <div className="flex-1 space-y-1">
+                          <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                            <span>Servicio de Mano de Obra</span>
+                            {srvInfo && (
+                              <span className="font-mono text-[11px] text-muted-foreground lowercase">
+                                costo base:{' '}
+                                <strong className="text-foreground font-semibold">
+                                  ${Number(srvInfo.costo_base || 0).toLocaleString('es-CL')}
+                                </strong>
+                              </span>
+                            )}
+                          </label>
+                          <SearchableSelect
+                            options={catalogoServicios.map((cs) => ({
+                              value: cs.id_servicio_taller,
+                              label: cs.nombre,
+                              sublabel: `Costo base: $${Number(cs.costo_base || 0).toLocaleString('es-CL')}`,
+                              searchTerms: `${cs.nombre}`,
+                            }))}
+                            value={srv.id_servicio_taller}
+                            onChange={(val) =>
+                              handleUpdateServicio(idx, 'id_servicio_taller', Number(val))
                             }
-                            className="w-full px-2 py-1.5 text-xs text-right rounded-xl border border-border/80 bg-background text-foreground font-mono"
+                            placeholder="Buscar y seleccionar servicio..."
+                            searchPlaceholder="Filtrar por nombre..."
                           />
-                          <span className="text-muted-foreground text-xs font-semibold">%</span>
+                        </div>
+
+                        {/* Botón Eliminar alineado a la derecha */}
+                        <div className="pt-5">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveServicio(idx)}
+                            className="p-2 rounded-xl text-rose-500 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all cursor-pointer"
+                            title="Eliminar servicio"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
 
-                      {/* Costo con Ganancia (Precio Unitario) */}
-                      <div className="sm:col-span-2 space-y-1">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block text-center">
-                          Costo Con Ganancia
-                        </label>
-                        <div className="inline-flex items-center gap-1 w-full justify-center">
-                          <span className="text-muted-foreground text-xs font-semibold">$</span>
+                      {/* Fila 2: Variables económicas y cantidad con espacio amplio */}
+                      <div className="pt-2 border-t border-border/50 grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
+                        {/* Cantidad */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Cantidad
+                          </label>
                           <input
                             type="number"
-                            min={0}
-                            step="any"
-                            value={srv.costo_unitario_con_ganancia ?? 0}
+                            min="1"
+                            value={srv.cantidad}
                             onChange={(e) =>
-                              handleUpdateServicio(
-                                idx,
-                                'costo_unitario_con_ganancia',
-                                Number(e.target.value)
-                              )
+                              handleUpdateServicio(idx, 'cantidad', Number(e.target.value))
                             }
-                            className="w-full px-2 py-1.5 text-xs rounded-xl border border-border/80 bg-background text-foreground font-mono"
+                            className="w-full px-3 py-1.5 text-xs text-center font-bold rounded-xl bg-background border border-border/80 text-foreground font-mono"
                           />
                         </div>
-                      </div>
 
-                      {/* Precio Venta Subtotal */}
-                      <div className="sm:col-span-2 space-y-1 text-right">
-                        <label className="text-[10px] font-bold uppercase text-muted-foreground block">
-                          Venta Subtotal
-                        </label>
-                        <span className="font-mono font-bold text-xs text-foreground block">
-                          ${subtotalLinea.toLocaleString('es-CL', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                        <span className="text-[9px] text-muted-foreground block">
-                          Unit: ${Number(srv.costo_unitario_con_ganancia || 0).toLocaleString('es-CL', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      </div>
+                        {/* Porcentaje Ganancia (%) */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block text-center">
+                            % Ganancia
+                          </label>
+                          <div className="inline-flex items-center gap-1 w-full justify-center">
+                            <input
+                              type="number"
+                              min={0}
+                              max={99.99}
+                              step="any"
+                              value={srv.porcentaje_ganancia ?? 0}
+                              onChange={(e) =>
+                                handleUpdateServicio(
+                                  idx,
+                                  'porcentaje_ganancia',
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-full px-3 py-1.5 text-xs text-right rounded-xl border border-border/80 bg-background text-foreground font-mono font-semibold"
+                            />
+                            <span className="text-muted-foreground text-xs font-semibold">%</span>
+                          </div>
+                        </div>
 
-                      {/* Botón Eliminar */}
-                      <div className="sm:col-span-1 flex justify-center pt-3 sm:pt-0">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveServicio(idx)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="Eliminar servicio"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {/* Costo con Ganancia (Precio Unitario) */}
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block text-center">
+                            Costo c/Ganancia
+                          </label>
+                          <div className="inline-flex items-center gap-1 w-full justify-center">
+                            <span className="text-muted-foreground text-xs font-semibold">$</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="any"
+                              value={srv.costo_unitario_con_ganancia ?? 0}
+                              onChange={(e) =>
+                                handleUpdateServicio(
+                                  idx,
+                                  'costo_unitario_con_ganancia',
+                                  Number(e.target.value)
+                                )
+                              }
+                              className="w-full px-3 py-1.5 text-xs rounded-xl border border-border/80 bg-background text-foreground font-mono font-semibold"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Venta Subtotal */}
+                        <div className="space-y-0.5 text-right pl-2 bg-background/50 rounded-xl p-2 border border-border/40">
+                          <label className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground block">
+                            Subtotal Venta
+                          </label>
+                          <span className="font-mono font-extrabold text-sm text-foreground block">
+                            ${subtotalLinea.toLocaleString('es-CL', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono block">
+                            Unit: ${Number(srv.costo_unitario_con_ganancia || 0).toLocaleString('es-CL', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   );

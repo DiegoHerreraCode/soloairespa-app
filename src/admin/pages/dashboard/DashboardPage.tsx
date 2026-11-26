@@ -25,9 +25,9 @@ export const DashboardPage = () => {
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
 
-  // 1. Métrica: Órdenes creadas en el mes actual
+  // 1. Métrica: Órdenes creadas no anuladas en el mes actual
   const ordenesMesActual = ordenes.filter((ord) => {
-    if (!ord.fecha_creacion) return false;
+    if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
     const d = new Date(ord.fecha_creacion);
     return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
   }).length;
@@ -49,7 +49,7 @@ export const DashboardPage = () => {
     (p) => p.estado === 'pendiente'
   ).length;
 
-  // 5. Gráfico de barras: Volumen mensual de órdenes (últimos 6 meses)
+  // 5. Gráfico de barras: Volumen mensual de órdenes no anuladas (últimos 6 meses)
   const monthLabels = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
   const monthlyData = [];
   for (let i = 5; i >= 0; i--) {
@@ -58,7 +58,7 @@ export const DashboardPage = () => {
     const yVal = d.getFullYear();
 
     const count = ordenes.filter((ord) => {
-      if (!ord.fecha_creacion) return false;
+      if (!ord.fecha_creacion || ord.estado_operativo === 'anulada') return false;
       const od = new Date(ord.fecha_creacion);
       return od.getMonth() === mIndex && od.getFullYear() === yVal;
     }).length;
