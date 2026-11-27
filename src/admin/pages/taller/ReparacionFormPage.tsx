@@ -7,6 +7,7 @@ import {
   Plus,
   Play,
   UserPlus,
+  Users,
   Clock,
   AlertCircle,
   CheckCircle,
@@ -20,6 +21,9 @@ import {
   Edit,
   FileText,
   Save,
+  X,
+  Mail,
+  Phone,
 } from 'lucide-react';
 import { getReparacionByIdAction } from '../../actions/get-reparacion-by-id.action';
 import { getRepuestosAction } from '../../actions/get-repuestos.action';
@@ -30,12 +34,15 @@ import { getReparacionesServiciosTallerAction } from '../../actions/get-reparaci
 import { getAdminsAction } from '../../actions/get-admins.action';
 import { getOrdenesAction } from '../../actions/get-ordenes.action';
 import { getReparacionesAction } from '../../actions/get-reparaciones.action';
+import { getAsignacionesAction } from '../../actions/get-asignaciones.action';
+import { getPersonalAction } from '../../actions/get-personal.action';
 import { updateEstadoServicioTallerAction } from '../../actions/update-estado-servicio-taller.action';
 import { createUpdateReparacionAction } from '../../actions/create-update-reparacion.action';
 import { useReparacionMutation } from '../../hooks/useReparacionMutation';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import type { InventarioItem } from '../../interfaces/inventario.interface';
 import type { ServicioTallerItem } from '../../interfaces/servicio-taller.interface';
+import type { PersonalItem } from '../../interfaces/personal.interface';
 import { useAppNavigation } from '../../hooks/useAppNavigation';
 
 // Tipos para los ítems seleccionados en el formulario
@@ -143,6 +150,45 @@ export const ReparacionFormPage = () => {
     queryFn: getReparacionesServiciosTallerAction,
     enabled: !isCreating,
   });
+
+  const { data: todasLasAsignaciones = [] } = useQuery({
+    queryKey: ['asignaciones-listado'],
+    queryFn: getAsignacionesAction,
+    enabled: !isCreating,
+  });
+
+  const { data: personalList = [] } = useQuery({
+    queryKey: ['personal-listado'],
+    queryFn: getPersonalAction,
+    enabled: !isCreating,
+  });
+
+  // Mapeo rápido de personal por id_personal
+  const personalMap = useMemo(() => {
+    return new Map<number, PersonalItem>(personalList.map((p) => [p.id_personal, p]));
+  }, [personalList]);
+
+  // Mapeo de empleados asignados por id_reparacion_servicio_taller
+  const personalPorServicioMap = useMemo(() => {
+    const map = new Map<number, PersonalItem[]>();
+    todasLasAsignaciones.forEach((asig) => {
+      const idRst = Number(asig.id_reparacion_servicio_taller);
+      const persona = personalMap.get(Number(asig.id_personal));
+      if (persona) {
+        if (!map.has(idRst)) {
+          map.set(idRst, []);
+        }
+        map.get(idRst)!.push(persona);
+      }
+    });
+    return map;
+  }, [todasLasAsignaciones, personalMap]);
+
+  // Estado para el modal de ver personal asignado a un servicio
+  const [modalPersonalServicio, setModalPersonalServicio] = useState<{
+    nombreServicio: string;
+    personal: PersonalItem[];
+  } | null>(null);
 
   // Estados del encabezado de la reparación
   const [idRepuesto, setIdRepuesto] = useState<number | ''>('');
@@ -1243,7 +1289,25 @@ export const ReparacionFormPage = () => {
                               <XCircle className="w-4 h-4" />
                             </button>
                           ) : (
-                            <div className="flex items-center justify-center gap-1.5">
+                            <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                              {/* Botón Ver Personal Asignado (si tiene empleados asociados) */}
+                              {srv.id_reparacion_servicio_taller && (personalPorServicioMap.get(srv.id_reparacion_servicio_taller)?.length ?? 0) > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setModalPersonalServicio({
+                                      nombreServicio: srv.nombre,
+                                      personal: personalPorServicioMap.get(srv.id_reparacion_servicio_taller!) || [],
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-card border border-border/80 text-foreground hover:bg-accent hover:border-blue-500/40 cursor-pointer transition-all shadow-2xs"
+                                  title="Ver empleados asignados a este servicio"
+                                >
+                                  <Users className="w-3.5 h-3.5 text-blue-500" />
+                                  <span>Ver Personal Asignado ({personalPorServicioMap.get(srv.id_reparacion_servicio_taller!)?.length})</span>
+                                </button>
+                              )}
+
                               {/* Botón según estado para interactuar directamente (Boceto 1) */}
                               {srv.estado === 'en_espera' && isReadOnly && srv.id_reparacion_servicio_taller && (
                                 <button
@@ -1455,6 +1519,115 @@ export const ReparacionFormPage = () => {
           }
         </div>
       </div>
+
+      {/* Modal: Ver Personal Asignado al Servicio */}
+      {modalPersonalServicio && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-card w-full max-w-lg rounded-2xl border border-border/80 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            {/* Cabecera del Modal */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border/80 bg-accent/20">
+              <div>
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-500" />
+                  Personal Asignado
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Servicio: <span className="font-semibold text-foreground">{modalPersonalServicio.nombreServicio}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalPersonalServicio(null)}
+                className="p-1.5 rounded-xl hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                title="Cerrar"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Lista de Empleados */}
+            <div className="p-6 overflow-y-auto space-y-3">
+              {modalPersonalServicio.personal.length === 0 ? (
+                <div className="p-4 rounded-xl border border-dashed border-border/80 text-center text-xs text-muted-foreground bg-accent/10">
+                  No hay empleados asociados a este servicio.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {modalPersonalServicio.personal.map((emp) => (
+                    <div
+                      key={emp.id_personal}
+                      className="p-3.5 rounded-xl border border-border/80 bg-accent/20 flex items-center justify-between gap-3 hover:border-border transition-all"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold text-xs flex items-center justify-center shrink-0">
+                            {emp.nombre.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <span className="text-xs sm:text-sm font-bold text-foreground block leading-tight">
+                              {emp.nombre}
+                            </span>
+                            <span className="text-[11px] font-mono text-muted-foreground block">
+                              RUT: {emp.rut || 'S/R'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {(emp.correo || emp.num_tlf) && (
+                          <div className="flex items-center gap-3 text-[11px] text-muted-foreground pt-1 pl-9">
+                            {emp.correo && (
+                              <span className="flex items-center gap-1">
+                                <Mail className="w-3 h-3 text-muted-foreground/70" />
+                                {emp.correo}
+                              </span>
+                            )}
+                            {emp.num_tlf && (
+                              <span className="flex items-center gap-1">
+                                <Phone className="w-3 h-3 text-muted-foreground/70" />
+                                {emp.num_tlf}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="shrink-0">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                            emp.disponible
+                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                              : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border border-zinc-500/20'
+                          }`}
+                        >
+                          {emp.disponible ? 'Disponible' : 'En Taller'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Pie del Modal */}
+            <div className="px-6 py-3 border-t border-border/80 bg-accent/10 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground font-semibold">
+                Total:{' '}
+                <strong className="text-foreground">
+                  {modalPersonalServicio.personal.length}{' '}
+                  {modalPersonalServicio.personal.length === 1 ? 'técnico' : 'técnicos'}
+                </strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setModalPersonalServicio(null)}
+                className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-card border border-border/80 text-foreground hover:bg-accent transition-colors cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
